@@ -354,14 +354,14 @@ class DynamicIsland:
         # Fallback pointer polling (silent) to ensure hover works across backends
         self._start_island_pointer_polling()
 
-        # Create adaptive window that works on both Wayland and X11
+        # Create adaptive window that works on both Wayland and X11.
         try:
             self.window = create_adaptive_window(
                 name="dynamic_island",
                 wayland_kwargs={
                     "layer": "top",
                     "anchor": "top",
-                    "margin": "-41px 10px 10px 41px",
+                    "margin": "0px 0px 0px 0px",
                     "keyboard_mode": "none",
                     "exclusivity": "normal",
                     "monitor": monitor,
@@ -375,6 +375,16 @@ class DynamicIsland:
                 child=self.di_root_column,
             )
             logger.info(f"Created Dynamic Island window on monitor {monitor} with adaptive window system")
+
+            # Layer-shell: place the island at the edge it is anchored to,
+            # ignoring the status bar's exclusive zone, so it stays flush at
+            # any bar height or display scale. fabric's `exclusivity` enum
+            # cannot express -1 (normal -> 1, none -> 0), so set it directly.
+            # fabric.widgets.wayland already require_version'd GtkLayerShell.
+            if WindowManagerContext.is_wayland():
+                from gi.repository import GtkLayerShell
+
+                GtkLayerShell.set_exclusive_zone(self.window, -1)
 
             # For X11: set up window properly
             if WindowManagerContext.is_x11():
